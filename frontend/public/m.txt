@@ -1,0 +1,66 @@
+
+app.post('/upload-item', (req, res) => {
+  // 1. Safety checks for text and file payloads
+  if (!req.files || Object.keys(req.files).length === 0) {
+    return res.status(400).json({ message: 'No image file was uploaded.' });
+  }
+  
+  const { name, price } = req.body;
+  const uploadedImage = req.files.image; // Matches 'image' string appended in Vue Frontend
+
+  if (!name || !price) {
+    return res.status(400).json({ message: 'Missing item name or price data.' });
+  }
+
+  // 2. Format a unique file name to prevent duplication errors
+  const uniqueName = Date.now() + '-' + uploadedImage.name;
+  const uploadPath = path.join(__dirname, 'uploads', uniqueName);
+
+  // 3. Move the file physically to your server directory
+
+ploadedImage.mv(uploadPath, (err) => {
+    if (err) return res.status(500).json({ message: 'Failed to save image locally.', error: err });
+
+    // 4. Construct the public string URL for the image path
+    const imageUrl = `http://localhost:5000/uploads/${uniqueName}`;
+
+    // 5. Execute MySQL insertion query
+    const sqlQuery = "INSERT INTO items (name, price, image_url) VALUES (?, ?, ?)";
+    db.query(sqlQuery, [name, parseFloat(price), imageUrl], (dbErr, result) => {
+      if (dbErr) {
+        return res.status(500).json({ message: 'Database saving failed.', error: dbErr });
+      }
+
+      res.status(201).json({
+        message: 'Item saved to MySQL and image stored successfully!',
+        itemId: result.insertId
+      });
+    });
+  });
+});
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
