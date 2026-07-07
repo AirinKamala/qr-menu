@@ -1,0 +1,109 @@
+@import 'tailwindcss';
+
+:root {
+    --color-base: #f7f1e3;
+    --color-text: #4a3525;
+    --color-primary: #708a63;
+    --color-secondary: #d1bc8a;
+    --color-accent: #c87a53;
+    --color-selection: #e2d5b7;
+    --color-info: #527193;
+    --color-success: #4b936b;
+    --color-warning: #d99136;
+    --color-error: #ba4334;
+}
+
+/* This block triggers automatically when dark mode is enabled */
+.dark {
+    --color-base: #261e18;
+    --color-secondary: #3d3027;
+    --color-text: #f7f1e3;
+    --color-primary: #8ba87c;
+    --color-accent: #db8f67;
+    --color-selection: #524033;
+    --color-info: #7da0c4;
+    --color-success: #66bb8a;
+    --color-warning: #f4b251;
+    --color-error: #df5c4c;
+}
+
+* {
+    color: var(--color-text);
+    font-family: "VT323", monospace;
+    font-weight: 400;
+    letter-spacing: 0.04rem;
+
+
+}
+
+h1 {
+    font-size: 18pt;
+    font-family: "Press Start 2P", system-ui;
+    font-weight: 700;
+}
+
+h2 {
+    font-size: 20pt;
+    font-weight: 700;
+    color: var(--color-error);
+}
+
+h3 {
+    font-family: "Pixelify Sans", sans-serif;
+    font-size: 18pt;
+    font-weight: 600;
+}
+
+.padd {
+    padding: 0.5rem 1rem
+}
+
+.shadow-left {
+    box-shadow: -2px 1px 2px 0px #4A3525;
+
+}
+
+.shadow {
+    box-shadow: 2px 2px 0px 2px #4A3525;
+}
+
+.card {
+    box-shadow: 4px 6px 0px 0px #4A3525;
+
+}
+
+input,
+select {
+    background-color: #ffffffdd;
+
+}
+
+.act,
+span {
+    color: #f7f1e3;
+    letter-spacing: 0.2rem;
+    cursor: pointer;
+}
+
+legend {
+    text-align: center;
+    margin: 20px 0;
+    font-weight: 800;
+}
+
+.no-control::-webkit-outer-spin-button,
+.no-control::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+/* Firefox */
+.no-control {
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+
+.error-text {
+    color: var(--color-error);
+    font-size: 14pt;
+}

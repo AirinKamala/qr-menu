@@ -2,6 +2,7 @@ const express = require("express");
 const mysql = require("mysql2");
 const path = require("path");
 const cors = require("cors");
+const fs = require("fs");
 const fileUpload = require("express-fileupload");
 
 const app = express();
@@ -29,7 +30,7 @@ app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 //========= Route Menu =========
 app.get("/api/menu", (req, res) => {
-  const sql = "SELECT * FROM menu_items";
+  const sql = "SELECT * FROM menu_items ORDER BY id desc";
 
   db.query(sql, (err, result) => {
     if (err) return res.status(500).json({ error: err.message });
@@ -50,11 +51,12 @@ app.get("/api/menu/:id", (req, res) => {
 
 app.post("/api/menu", (req, res) => {
   const { category_id, name, description, price, is_available } = req.body;
-  if (!req.img_link || Object.keys(req.img_link).length === 0) {
+  console.log(req);
+  if (!req.files || !req.files.image) {
     return res.status(400).json({ message: "No Image Uploaded." });
   }
 
-  const uploadImage = req.img_link.image;
+  const uploadImage = req.files.image;
   const uniqueName = Date.now() + "-" + uploadImage.name.replace(/\s+/g, "-");
   const uploadPath = path.join(__dirname, "uploads", uniqueName);
 
@@ -63,12 +65,11 @@ app.post("/api/menu", (req, res) => {
       return res
         .status(500)
         .json({ message: "Failled to save image locally", error: err });
-    const imageUrl = `${baseUrl}/uploads/${uniqueName}`;
 
     const sql = `INSERT INTO menu_items ( category_id, name, description, price, is_available, img_link) VALUES (?,?,?,?,?,?)`;
     db.query(
       sql,
-      [category_id, name, description, price, is_available, imageUrl],
+      [category_id, name, description, price, is_available, uniqueName],
       (error, result) => {
         if (error) return res.status(500).json({ error: error.message });
         res.status(201).json({
@@ -81,16 +82,30 @@ app.post("/api/menu", (req, res) => {
 });
 
 app.put("/api/menu/:id", (req, res) => {
-  console.log(req);
+  const toId = req.params.id;
   if (!req.files || !req.files.image) {
     return res.status(400).json({ message: "No Image Uploaded." });
   }
+  const imgSql = `SELECT img_link FROM menu_items WHERE id = ?`;
+  db.query(imgSql, [req.params.id], (errImage, resultImg) => {
+    if (errImage) return res.status(500).json({ message: errImage.message });
+    if (resultImg.length === 0)
+      return res.status(404).json({ message: "Not found" });
+    const imgLink = resultImg[0].img_link;
+
+    const filePath = path.join(__dirname, "uploads", imgLink);
+    if (imgLink && fs.existsSync(filePath)) {
+      fs.unlink(filePath, (errRm) => {
+        if (errRm) return res.status(500).json({ message: errRm.message });
+        else console.log("success unlink photos");
+      });
+    }
+  });
 
   const uploadImage = req.files.image;
   const uniqueName = Date.now() + "-" + uploadImage.name.replace(/\s+/g, "-");
   const uploadPath = path.join(__dirname, "uploads", uniqueName);
 
-  const toId = req.params.id;
   const { category_id, name, description, price, is_available } = req.body;
 
   uploadImage.mv(uploadPath, (err) => {
@@ -98,12 +113,11 @@ app.put("/api/menu/:id", (req, res) => {
       return res
         .status(500)
         .json({ message: "Failled to save image locally", error: err });
-    const imageUrl = `${baseUrl}/uploads/${uniqueName}`;
     const sql = `UPDATE menu_items SET  category_id = ?, name= ?, description= ?, price=?, is_available = ?, img_link = ? WHERE id = ?`;
 
     db.query(
       sql,
-      [category_id, name, description, price, is_available, imageUrl, toId],
+      [category_id, name, description, price, is_available, uniqueName, toId],
       (err, result) => {
         if (err) return res.status(500).json({ error: err.message });
         res.status(201).json({
@@ -117,7 +131,25 @@ app.put("/api/menu/:id", (req, res) => {
 
 app.delete("/api/menu/:id", (req, res) => {
   const toId = req.params.id;
+  const imgSql = `SELECT img_link FROM menu_items WHERE id= ?`;
+  db.query(imgSql, [toId], (err, hasil) => {
+    if (err) return res.status(500).json({ message: err.message });
+    if (hasil.length === 0)
+      return res.status(404).json({ error: "Item not found!" });
+
+    const image_link = hasil[0].img_link;
+    const filePath = path.join(__dirname, "uploads", image_link);
+    console.log(`Checking if file exists: ${filePath}`);
+    if (image_link && fs.existsSync(filePath)) {
+      fs.unlink(filePath, (errImage) => {
+        if (errImage) res.status(500).json({ message: "err" + errImage });
+        else console.log("Succcess unlink image");
+      });
+    }
+  });
+
   const sql = `DELETE FROM menu_items WHERE id = ?`;
+  console.log(req);
   db.query(sql, [toId], (err, result) => {
     if (err) return res.status(500).json({ error: err.message });
     if (result.affectedRows === 0) {
@@ -132,20 +164,21 @@ app.delete("/api/menu/:id", (req, res) => {
 
 //========= Route Order =========
 app.post("/api/order", (req, res) => {
-  const { tabNum, toPrice } = req.body;
-  const orderQuery = `INSERT INTO orders (table_number, total_price) VALUES (?,?)`;
-  db.query(orderQuery, [tabNum, toPrice], (err, result) => {
+  console.log(req.body);
+  const { name, location, total_price, items } = req.body;
+  const orderQuery = `INSERT INTO orders (name, location, total_price) VALUES (?,?,?)`;
+  db.query(orderQuery, [name, location, total_price], (err, result) => {
     if (err) res.status(500).json({ message: err.message });
 
-    const orderId = result.id;
+    const orderId = result.insertId;
     const orderItems = items.map((item) => [
       orderId,
-      item.menu_item_id,
-      qty,
-      price_at_purchase,
+      item.id,
+      item.qty,
+      item.price_at_purchase,
     ]);
 
-    const itemsSql = `INSERT INTO orders_items (order_id, menu_item_id, qty, price_at_purchase) VALUES (?,?,?,?)`;
+    const itemsSql = `INSERT INTO orders_items (order_id, menu_item_id, qty, price_at_purchase) VALUES ?`;
     db.query(itemsSql, [orderItems], (errItem) => {
       if (errItem) return res.status(500).json({ message: errItem.message });
 
@@ -165,14 +198,22 @@ app.get("/api/order", (req, res) => {
   });
 });
 
-app.get("/api/order/:id", (res,req)=>{
-  const toId = req.params.id
-  const sql = `SELECT * FROM orders_items WHERE order_id = ?`
-  db.query(sql, [toId], (err, result)=>{
-    if(err) return res.status(500).json({message: err.message})
-      res.status(500).json(result)
-  })
-})
+app.get("/api/order/:id", (res, req) => {
+  const toId = req.params.id;
+  const sql = `SELECT * FROM orders_items WHERE order_id = ?`;
+  db.query(sql, [toId], (err, result) => {
+    if (err) return res.status(500).json({ message: err.message });
+    res.status(500).json(result);
+  });
+});
+
+app.get("/api/categories", (req, res) => {
+  const sql = `SELECT * FROM categories`;
+  db.query(sql, (err, result) => {
+    if (err) return res.status(500).json({ message: err.message });
+    res.status(200).json(result);
+  });
+});
 //========= Port Listen =========
 app.listen(3000, () => {
   console.log("Backend run on http://localhost:3000");

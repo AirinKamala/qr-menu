@@ -1,54 +1,117 @@
 <template>
-    {{ mes }}
-    <h1>Cafetaria</h1>
-    <div id="wrapper" style="display: flex; flex-wrap: wrap; gap:2rem;">
-        <div class="card" v-for="me in menu" :key="me.id">
-            <h1>{{ me.name }}</h1>
-            <p>{{ me.description }}</p>
-            <h2>{{ me.price }} {{ me.is_available ?? 'sold' }}</h2>
-            <img :src="me.img_link" :alt="me.name">
-
-            <hr style="width: 80%;">
-            <button @click="deleteItem(me.id)">Delete</button>
-            <button @click="fetchDetailMenu(me.id)">Detail</button>
-            <button @click="() => {
-                draft.id = me.id
-                draft.category_id = me.category_id
-                draft.name = me.name
-                draft.description = me.description
-                draft.price = me.price
-                draft.is_available = me.is_available
-
-            }">Update</button>
-        </div>
-    </div>
-    <!-- {{  JSON.stringify(formData, null, 2) }} -->
-    <div style="display: grid; width: 20rem; gap:1rem; margin: 10px auto;">
-        <h2>Form Edit</h2>
-        <input style="height: 2rem; border-radius: 10px; padding: 2px 8px;" type="text" placeholder="id"
-            v-model="draft.id" disabled>
-        <input style="height: 2rem; border-radius: 10px; padding: 2px 8px;" type="text" placeholder="Category"
-            v-model="draft.category_id">
-        <input style="height: 2rem; border-radius: 10px; padding: 2px 8px;" type="text" placeholder="Nama"
-            v-model="draft.name">
-        <input style="height: 2rem; border-radius: 10px; padding: 2px 8px;" type="text" placeholder="Description"
-            v-model="draft.description">
-        <input style="height: 2rem; border-radius: 10px; padding: 2px 8px;" type="number" placeholder="Price"
-            v-model="draft.price">
-        <select style="height: 2rem; border-radius: 10px; padding: 2px 8px;" name="avalaible" id="avalaible"
-            v-model="draft.is_available">
-            <option value="" hidden selected>--Select avalaible---</option>
-            <option value="true">avalaible</option>
-            <option value="false">sold</option>
+    <BaseModal :isOpen="order.activeModal === 'add'" @click="order.activeModal = ''">
+        <legend>Add New Menu</legend>
+        <select required v-model="draft.category_id" class="border border-gray-500 rounded h-12 p-2 shadow-sm"
+            name="category" id="category">
+            <option value="0" selected disabled hidden>Category</option>
+            <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
         </select>
-        <input style="height: 2rem; border-radius: 10px; padding: 2px 8px;" type="file"
-            @change="(e: any) => selectedFiles = e.target.files[0]" accept="images/*">
-        <button @click="updateItem(draft.id)">Submit</button>
-    </div>
+        <input required v-model="draft.name" type="text" placeholder="name"
+            class="border border-gray-500 rounded h-12 p-2 shadow-sm">
+        <input type="text" v-model="draft.description" placeholder="description"
+            class="border border-gray-500 rounded h-12 p-2 shadow-sm">
+        <input required type="number" v-model="draft.price" min="1" placeholder="price"
+            class="border border-gray-500 rounded h-12 p-2 shadow-sm">
+        <select required v-model="draft.is_available" class="border border-gray-500 rounde d h-12 p-2 shadow-sm" name=""
+            id="">
+            <option value="1">Available</option>
+            <option value="0">Sold</option>
+        </select>
+        <input type="file" @change="(e: any) => selectedFiles = e.target.files[0]" accept="images/*"
+            class="border border-gray-500 rounded h-12 p-2 mb-4 shadow-sm">
+        <p class="info" v-if="mes">{{ mes }}</p>
+        <button @click="addNewItem"
+            class="bg-green-300 hover:bg-green-400 transition duration-200 padd mb-4 font-bold">{{ isLoading ?
+                'Loading....' : 'Add Product' }}</button>
+    </BaseModal>
+    <BaseModal :isOpen="order.activeModal === 'edit'" @click="order.activeModal = ''">
+        <legend>Edit Menu</legend>
+        <select required v-model="draft.category_id" class="border border-gray-500 rounded h-12 p-2 shadow-sm"
+            name="category" id="category">
+            <option value="0" selected disabled hidden>Category</option>
+            <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
+        </select>
+        <input required v-model="draft.name" type="text" placeholder="name"
+            class="border border-gray-500 rounded h-12 p-2 shadow-sm">
+        <input type="text" v-model="draft.description" placeholder="description"
+            class="border border-gray-500 rounded h-12 p-2 shadow-sm">
+        <input required type="number" v-model="draft.price" min="1" placeholder="price"
+            class="border border-gray-500 rounded h-12 p-2 shadow-sm">
+        <select required v-model="draft.is_available" class="border border-gray-500 rounded d h-12 p-2 shadow-sm"
+            name="" id="">
+            <option value="1">Available</option>
+            <option value="0">Sold</option>
+        </select>
+        <input type="file" @change="(e: any) => selectedFiles = e.target.files[0]" accept="images/*"
+            class="border border-gray-500 rounded h-12 p-2 mb-4 shadow-sm">
+        <p class="info" v-if="mes">{{ mes }}</p>
+        <button @click="updateItem(draft.id)"
+            class="bg-green-300 hover:bg-green-400 transition duration-200 padd mb-4 font-bold">{{ isLoading ?
+                'Loading....' : 'Edit Product' }}</button>
+    </BaseModal>
+
+    
+    <LayoutCom>
+        <h1 class="text-center">Cafetaria <br> <span class="text-sm ">admin</span> </h1>
+        <hr>
+        <div class="shadow my-2 grid padd rounded-2xl">
+            <div id="search" class="flex justify-between my-1">
+                <input type="text" placeholder="Search menu" class="border padd rounded-2xl w-full me-2"
+                    v-model="filterSettings.query" id="searcingBar">
+                <button class="bg-blue-200 padd rounded-2xl hover:bg-blue-400 transition ease-in-out duration-200"
+                    @click="() => { filterSettings.avai = ''; filterSettings.catId = '', filterSettings.query = '' }">Clear</button>
+            </div>
+            <div id="filter" class="flex items-center justify-between gap-2 my-1">
+                <p>Filter by</p>
+                <select class="border rounded-md w-36 padd" name="category" id="category"
+                    v-model="filterSettings.catId">
+                    <option value="" disabled hidden selected>Category</option>
+                    <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
+                </select>
+                <select class="border rounded-md w-36 padd" name="" id="" v-model="filterSettings.avai">
+                    <option value="" selected disabled hidden>Stock</option>
+                    <option value="1">Availble</option>
+                    <option value="0">Sold</option>
+                </select>
+            </div>
+            <button class="padd bg-green-200 hover:bg-green-300 transition duration-300 ease-in-out"
+                @click="order.activeModal = 'add'">Add New Product</button>
+        </div>
+
+        <div id="result" class="">
+            <div class="card bg-amber-50 m-4 padd grid " v-for="me in menuFilter" :key="me.id">
+                <picture class="h-48 object-cover items-center overflow-hidden object-center">
+                    <img v-if="me.img_link" class="flex w-full" :src="order.baseUrl + '/uploads/' + me.img_link"
+                        :alt="me.name">
+                    <div v-else
+                        class="h-48 text-[48pt] bg-amber-900/70 flex items-center justify-center font-black text-white">
+                        <span>{{ me.name[0] }}</span>
+                    </div>
+                </picture>
+                <h2>{{ me.name }}</h2>
+                <p>{{ me.description }}</p>
+                <p>{{ me.is_available ? 'Avalaible' : 'Sold' }}</p>
+                <h2 class="text-right">Rp{{ me.price.toLocaleString() }}</h2>
+                <hr>
+                <div>
+                    <button @click="editItem(me)" class="w-[44%] act bg-(--color-warning) m-2">Edit</button>
+                    <button @click="deleteItem(me.id)" class="w-[44%] act bg-(--color-error) m-2">Delete</button>
+                </div>
+            </div>
+        </div>
+    </LayoutCom>
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import BaseModal from '../BaseModal.vue';
+import { computed, onMounted, ref } from 'vue';
+import LayoutCom from '../LayoutCom.vue';
+import { useOrderStore } from '@/stores/order.js';
+
+interface Category {
+    id: number,
+    name: string
+}
 
 interface MenuItem {
     id: number
@@ -59,8 +122,9 @@ interface MenuItem {
     is_available: any,
     img_link: any
 }
+const order = useOrderStore()
 const menu = ref<MenuItem[]>([])
-// const id = ref<any>(null);
+const categories = ref<Category[]>([])
 const draft = ref({
     id: 0,
     name: '',
@@ -74,17 +138,33 @@ const selectedFiles = ref<any>(null)
 const mes = ref('')
 const isLoading = ref(false)
 const baseUrl = 'http://localhost:3000'
+const filterSettings = ref({
+    query: '',
+    catId: '',
+    avai: ''
+})
+
+const menuFilter = computed(() => {
+    const copyData = filterSettings.value
+    const data = menu.value.filter(item => {
+        const matchedQuery = !copyData.query || item.name.toLowerCase().includes(copyData.query.toLowerCase())
+        const matchedCat = !copyData.catId || String(item.category_id) === String(copyData.catId)
+        const matchedAva = !copyData.avai || String(item.is_available) === String(copyData.avai)
+
+        return matchedAva && matchedCat && matchedQuery
+    })
+    return data
+})
+
 const fetchMenu = async () => {
     isLoading.value = true
     try {
+        const catRes = await fetch(`${baseUrl}/api/categories`)
+        categories.value = await catRes.json()
+
         const response = await fetch(`${baseUrl}/api/menu`)
-        const rawData = await response.json()
+        menu.value = await response.json()
 
-        menu.value = rawData.map((item: any) => ({
-            ...item,
-            is_available: item.is_available === 1
-
-        }))
     } catch (err) {
         throw err
     } finally {
@@ -92,35 +172,7 @@ const fetchMenu = async () => {
     }
 }
 
-const fetchDetailMenu = async (id: number) => {
-    isLoading.value = true
-    try {
-        const response = await fetch(`${baseUrl}/api/menu/${id}`)
-
-        if (!response.ok) {
-            const rawText = await response.text();
-            let errorMessage = 'Something went wrong';
-
-            try {
-                const errorJson = JSON.parse(rawText);
-                errorMessage = errorJson.message || errorJson.error || errorMessage;
-            } catch {
-                errorMessage = rawText || errorMessage;
-            }
-            throw new Error(errorMessage);
-        }
-        mes.value = await response.json()
-    } catch (err) {
-        throw err
-    } finally {
-        isLoading.value = false
-    }
-}
-
-// let item = { "category_id": 1, "name": "Cappucino", "description": "Double espresso with fresh milk", "price": "8.50", "is_available": 1 }
-
-
-const addNewItem = async (data: object) => { //belum terkoneksi img
+const addNewItem = async () => { //belum terkoneksi img
     isLoading.value = true
 
     try {
@@ -130,7 +182,7 @@ const addNewItem = async (data: object) => { //belum terkoneksi img
             if (key === 'is_available') { formData.append(key, value ? '1' : '0') }
             else { formData.append(key, String(value)) }
         }
-         if (selectedFiles.value) {
+        if (selectedFiles.value) {
             formData.append('image', selectedFiles.value);
         }
         const response = await fetch(`${baseUrl}/api/menu`, {
@@ -140,11 +192,17 @@ const addNewItem = async (data: object) => { //belum terkoneksi img
         })
         if (!response.ok) throw new Error(await response.text())
         mes.value = await response.json()
+        window.location.reload()
     } catch (err) {
         throw err
     } finally {
         isLoading.value = false
     }
+}
+
+const editItem = (data: any) => {
+    order.activeModal = 'edit'
+    draft.value = data
 }
 
 const updateItem = async (id: number) => {
@@ -157,17 +215,17 @@ const updateItem = async (id: number) => {
             if (key === 'is_available') { formData.append(key, value ? '1' : '0') }
             else { formData.append(key, String(value)) }
         }
-         if (selectedFiles.value) {
+        if (selectedFiles.value) {
             formData.append('image', selectedFiles.value);
         }
         const response = await fetch(`${baseUrl}/api/menu/${id}`, {
             method: 'PUT',
-            // headers: { 'content-type': 'application/json' },
             body: formData
         })
 
         if (!response.ok) throw new Error(await response.text())
         mes.value = await response.json()
+        window.location.reload()
     } catch (err) {
         throw err
     } finally {
@@ -186,7 +244,7 @@ const deleteItem = async (id: number) => {
         if (!response.ok) throw new Error(await response.text())
 
         mes.value = await response.json()
-        window.location.reload()
+        // window.location.reload()
     } catch (err) {
         throw err
     } finally {
@@ -194,6 +252,4 @@ const deleteItem = async (id: number) => {
     }
 }
 onMounted(() => fetchMenu())
-// onMounted(() => fetchDetailMenu(1))
 </script>
-

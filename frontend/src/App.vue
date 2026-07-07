@@ -3,6 +3,8 @@ import { onMounted, ref } from 'vue'
 import AdminPage from './component/view/AdminPage.vue'
 import OrderPage from './component/view/OrderPage.vue';
 import UserPage from './component/view/UserPage.vue';
+import BaseModal from './component/BaseModal.vue';
+import { RouterView } from 'vue-router';
 
 // const isLoading = ref(false)
 // const menu = ref([])
@@ -43,9 +45,8 @@ import UserPage from './component/view/UserPage.vue';
 
 
   </div> -->
-<!-- <AdminPage></AdminPage> -->
- <!-- <OrderPage></OrderPage> -->
-  <UserPage></UserPage>
+<RouterView></RouterView>
+  
 </template>
 
 <style scoped></style>
