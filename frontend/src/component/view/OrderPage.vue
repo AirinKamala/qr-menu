@@ -32,8 +32,8 @@
     </BaseModal>
 
     <LayoutCom>
-        <div id="header" class="grid grid-cols-5 mb-8 border-b mt-4">
-            <button class="hover:bg-gray-900/10 col-span-1 w-12 flex justify-center" @click="router.go(-1)">
+        <div id="header" class="grid grid-cols-5 pb-4 mb-8 border-b mt-4">
+            <button class="hover:bg-gray-900/10 col-span-1 w-12 flex justify-center items-center-safe" @click="router.go(-1)">
                 <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" fill="currentColor"
                     class="bi bi-arrow-left-short" viewBox="0 0 16 16">
                     <path fill-rule="evenodd"
@@ -43,20 +43,20 @@
             <h1 class="col-span-4 text-left">Order Page</h1>
         </div>
         <div id="form" class="grid gap-4">
-            <input required type="text" id="name" class="w-full padd  shadow-sm focus:shadow-xl transition duration-200"
+            <input required type="text" id="name" class="w-[inherit]  padd  shadow-sm focus:shadow-xl transition duration-200"
                 placeholder="Name: e.g. Ayu" v-model="draft.name">
             <input required type="text" id="location"
-                class="w-full padd  shadow-sm focus:shadow-xl transition duration-200"
+                class=" w-[inherit] padd  shadow-sm focus:shadow-xl transition duration-200"
                 placeholder="Location: e.g. Ruang guru" v-model="draft.location">
             <p v-if="order.error" class="error-text ">{{ order.error }}</p>
-            <div id="wrapper" class="flex flex-col  mx-2 gap-4" v-if="order.orderState.length > 0">
-                <div class="bg-(--color-selection) shadow" v-for="(me, index) in order.orderState" :key="index">
+            <div id="wrapper" class="flex flex-col w-[inherit]  mx-2 gap-4" v-if="order.orderState.length > 0">
+                <div class="bg-(--color-selection) shadow" v-for="me in order.orderState" :key="me.id ">
                     <div class="flex flex-3 relative justify-between items-center-safe padd ">
                         <button
                             class="absolute act flex bg-(--color-error) -right-2 -top-2  text-2xl size-8 rounded-full justify-center-safe items-center "
-                            @click="order.orderState.splice(index,1)"
+                            @click="order.orderState = order.orderState.filter(i => i.id !== me.id)"
                             >x</button>
-                        <picture class="object-cover overflow-hidden size-24 flex items-center">
+                        <picture class="object-cover overflow-hidden size-24 flex items-center" v-if="windowWidth > 480">
                             <img :src="order.photoUrl + me.menus.img_link" :alt="me.menus.name"
                             class="h-full w-auto flex">
                         </picture>
@@ -73,7 +73,7 @@
             <h1 v-else>You don't have any order</h1>
             <h2 class="flex">Grand total: <p class="ml-8">Rp{{ gTotal.toLocaleString('id', 'ID') }}</p>
             </h2>
-            <div class="flex justify-between mt-8">
+            <div class="grid sm:flex gap-4 mx-auto justify-between mt-8">
                 <button
                     class="act hover:scale-95 active:scale-90 duration-200 text-[14pt] padd bg-(--color-success) w-48"
                     @click="handleOpenOrder">Order it</button>
@@ -88,9 +88,13 @@ import { router } from '@/router/index.js';
 import LayoutCom from '../LayoutCom.vue';
 import { useRouter } from 'vue-router';
 import { useOrderStore } from '@/stores/order.js';
-import { ref, onMounted, computed } from 'vue';
+import { ref, onMounted, onUnmounted, computed } from 'vue';
 import BaseModal from '../BaseModal.vue';
-import { filter } from 'lodash-es';
+
+const windowWidth = ref(window.innerWidth)
+const updateWidth = () => {
+  windowWidth.value = window.innerWidth
+}
 
 
 const order = useOrderStore()
@@ -149,7 +153,7 @@ const gTotal = computed(() => {
 const fetchProduct = async () => {
     isLoading.value = true
     try {
-        const response = await fetch(`${order.baseUrl}/api/menu`)
+        const response = await fetch(`${order.baseUrl}/api/menu/user`)
         menu.value = await response.json()
 
     } catch (err) {
@@ -158,5 +162,13 @@ const fetchProduct = async () => {
         isLoading.value = false
     }
 }
-onMounted(() => fetchProduct())
+onMounted(() => {
+    fetchProduct()
+    window.addEventListener('resize', updateWidth)
+
+})
+
+onUnmounted(() => {
+  window.removeEventListener('resize', updateWidth)
+})
 </script>

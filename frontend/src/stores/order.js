@@ -1,6 +1,5 @@
-import number from "lodash-es/number";
 import { defineStore } from "pinia";
-import { ref } from "vue";
+import { computed, reactive, ref } from "vue";
 
 export const useOrderStore = defineStore("order", () => {
   const cart = ref([]);
@@ -13,6 +12,8 @@ export const useOrderStore = defineStore("order", () => {
     JSON.parse(localStorage.getItem("recentSearch")) ?? [],
   );
 
+  const bookmark = ref(JSON.parse(localStorage.getItem("bookmarklist")) ?? []);
+
   const filterInput = ref({
     query: "",
     cat: "",
@@ -23,18 +24,37 @@ export const useOrderStore = defineStore("order", () => {
     localStorage.setItem("recentSearch", []);
   };
 
-  const orderState = ref([]);
+  const isBookmarked = (id) => {
+    const findId = bookmark.value.find((b) => b === id);
+    if (findId) {
+      bookmark.value = bookmark.value.filter((i) => i !== id)
+      localStorage.setItem("bookmarklist", JSON.stringify(bookmark.value));
+    }
+    if (!findId) {
+      bookmark.value.push(id);
+      localStorage.setItem("bookmarklist", JSON.stringify(bookmark.value));
+    }
+  };
 
+  const orderState = ref([]);
+  const orderCount = computed(()=>orderState.value.length)
+  const saveOrder = () =>{
+      localStorage.setItem('order_list', JSON.stringify(orderState.value) || [])
+  }
   return {
     cart,
     baseUrl,
     activeModal,
     recentSearch,
     mes,
+    saveOrder,
     clearHistory,
+    isBookmarked,
     photoUrl,
     error,
     filterInput,
     orderState,
+    bookmark,
+    orderCount
   };
 });

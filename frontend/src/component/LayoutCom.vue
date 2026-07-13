@@ -3,6 +3,7 @@
         <div id="layout" class="max-w-120 mx-auto shadow-lg p-4 mb-24 ">
             <slot></slot>
         </div>
+        <alert-com></alert-com>
         <div class="z-990 fixed bottom-0 w-full bg-(--color-base) rounded-t-xl   flex justify-evenly padd  ">
             <router-link :class="`flex padd  ${currentPath === '/home' ? 'dark bg-(--color-base)' : '' }`" to="/home">
                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor"
@@ -12,7 +13,8 @@
                 </svg>
                 <span class="ms-2" v-if="currentPath === '/home'">Home</span>
             </router-link >
-            <router-link :class="`flex padd  ${currentPath === '/order' ? 'dark bg-(--color-base)' : '' }`"  to="/order">
+            <router-link :class="`flex padd relative ${currentPath === '/order' ? 'dark bg-(--color-base)' : '' }`"  to="/order">
+                <span v-if="order.orderCount" class="bg-(--color-error) me-1 size-6 text-center">{{order.orderCount}}</span>
                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor"
                     class="bi bi-cart-plus" viewBox="0 0 16 16">
                     <path d="M9 5.5a.5.5 0 0 0-1 0V7H6.5a.5.5 0 0 0 0 1H8v1.5a.5.5 0 0 0 1 0V8h1.5a.5.5 0 0 0 0-1H9z" />
@@ -38,7 +40,10 @@
 <script setup>
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
+import AlertCom from './AlertCom.vue';
+import { useOrderStore } from '@/stores/order.js';
 
 const route = useRoute()
+const order = useOrderStore()
 const currentPath = computed(()=> route.path)
 </script>

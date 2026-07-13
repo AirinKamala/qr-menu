@@ -2,7 +2,7 @@
     <LayoutCom>
          <div id="searchbar" class="mb-8 mt-4 flex ">
             <input type="text" id="searching" class="w-full padd shadow-sm focus:shadow-xl transition duration-200"
-                placeholder="Search...." :value="order.filterInput.query" @input="updateInput">
+                placeholder="Search...." :value="order.filterInput.query" @input="updateInput" @keyup.enter="pushNew()" >
             <button class="act bg-(--color-info) padd mx-2 rounded" @click="pushNew()">
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="white" class="bi bi-search"
                     viewBox="0 0 16 16">
@@ -19,20 +19,20 @@
                 <p @click="order.clearHistory">Clear history</p>
             </div>
             <div class="flex flex-wrap">
-                <button @click="order.filterInput.query = r" class="padd m-2 rounded-full bg-(--color-selection)"
+                <button @click="order.filterInput.query = r" class="padd m-2 rounded-full bg-(--color-primary)"
                     v-for="(r, index) in order.recentSearch" :key="index">{{ r
                     }}</button>
             </div>
         </div> 
 
-         <div id="filter-category" class="flex justify-between my-8">
-            <h2>By Category</h2>
-            <div>
-                <select class="border rounded-md w-36 padd" name="category" id="category" v-model="order.filterInput.cat">
+         <div id="filter-category" class="grid justify-center md:flex sm:justify-between my-8">
+            <h2 class="sm:flex-1">By Category</h2>
+            <div class="sm:flex-2 flex sm:justify-end w-auto sm:w-xs ">
+                <select class="border rounded-md flex-3 padd" name="category" id="category" v-model="order.filterInput.cat">
                     <option value="" disabled hidden selected>Category</option>
                     <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
                 </select>
-                <button class="act bg-(--color-info) padd mx-2 rounded"
+                <button class="flex-1 act bg-(--color-info) padd mx-2 rounded"
                     @click="() => { order.filterInput.query = ''; order.filterInput.cat = '' }"> Clear</button>
 
             </div>
@@ -110,6 +110,7 @@ let timeoutId: ReturnType<typeof setTimeout> | null = null
     }
 
 const pushNew = () => {
+    if(!order.filterInput.query.trim()) return
     order.recentSearch.push(order.filterInput.query)
     if (order.recentSearch.length > 5) order.recentSearch.shift()
     localStorage.setItem('recentSearch', JSON.stringify(order.recentSearch))
@@ -121,7 +122,7 @@ const fetchProduct = async () => {
     try {
         const res = await fetch(`${order.baseUrl}/api/categories`)
         categories.value = await res.json()
-        const response = await fetch(`${order.baseUrl}/api/menu`)
+        const response = await fetch(`${order.baseUrl}/api/menu/user`)
         menu.value = await response.json()
 
     } catch (err) {

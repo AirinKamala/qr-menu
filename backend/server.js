@@ -11,12 +11,14 @@ app.use(fileUpload());
 app.use(express.json());
 
 //========= Setup DB =========
-const db = mysql.createConnection({
-  host: "localhost",
-  user: "root",
-  password: "",
-  database: "qr-menu",
-});
+const db = mysql
+  .createConnection({
+    host: "localhost",
+    user: "root",
+    password: "",
+    database: "qr-menu",
+  })
+;
 const baseUrl = "http://localhost:3000";
 
 //========= Connection =========
@@ -37,6 +39,14 @@ app.get("/api/menu", (req, res) => {
     res.json(result);
   });
 });
+
+app.get("/api/menu/user", (req, res)=>{
+  const sql = "SELECT * FROM menu_items WHERE is_available='1' ORDER BY id DESC"
+  db.query(sql, (err, result)=>{
+    if(err) return res.status(500).json({message: 'Cant get data!', error: err.message})
+      return res.json(result)
+  })
+})
 
 app.get("/api/menu/:id", (req, res) => {
   const toId = parseInt(req.params.id, 10);
@@ -82,10 +92,28 @@ app.post("/api/menu", (req, res) => {
 });
 
 app.put("/api/menu/:id", (req, res) => {
+
   const toId = req.params.id;
+  const { category_id, name, description, price, is_available } = req.body;
+
+  //if user dont change item photo
   if (!req.files || !req.files.image) {
-    return res.status(400).json({ message: "No Image Uploaded." });
+    const sql = `UPDATE menu_items SET  category_id = ?, name= ?, description= ?, price=?, is_available = ? WHERE id = ?`;
+    db.query(
+      sql, [category_id, name, description, price, is_available, toId],
+      (err, result) => {
+        if (err) return res.status(500).json({ error: err.message });
+        res.status(201).json({
+          message: "Success edit data",
+          data: result,
+        });
+      },
+    );
+    return
   }
+
+  //if user dont change item photo
+    //delete old image
   const imgSql = `SELECT img_link FROM menu_items WHERE id = ?`;
   db.query(imgSql, [req.params.id], (errImage, resultImg) => {
     if (errImage) return res.status(500).json({ message: errImage.message });
@@ -101,23 +129,20 @@ app.put("/api/menu/:id", (req, res) => {
       });
     }
   });
-
+    //rename new image
   const uploadImage = req.files.image;
   const uniqueName = Date.now() + "-" + uploadImage.name.replace(/\s+/g, "-");
   const uploadPath = path.join(__dirname, "uploads", uniqueName);
-
-  const { category_id, name, description, price, is_available } = req.body;
-
+  
+  // move image to local
   uploadImage.mv(uploadPath, (err) => {
     if (err)
-      return res
-        .status(500)
-        .json({ message: "Failled to save image locally", error: err });
+      return res.status(500).json({ message: "Failled to save image locally", error: err.message });
+  
+    //send to database
     const sql = `UPDATE menu_items SET  category_id = ?, name= ?, description= ?, price=?, is_available = ?, img_link = ? WHERE id = ?`;
-
     db.query(
-      sql,
-      [category_id, name, description, price, is_available, uniqueName, toId],
+      sql, [category_id, name, description, price, is_available, uniqueName, toId],
       (err, result) => {
         if (err) return res.status(500).json({ error: err.message });
         res.status(201).json({
@@ -128,6 +153,7 @@ app.put("/api/menu/:id", (req, res) => {
     );
   });
 });
+
 
 app.delete("/api/menu/:id", (req, res) => {
   const toId = req.params.id;

@@ -25,16 +25,16 @@
             <h2>Menu by Category</h2>
             <div class="flex w-full overflow-x-auto ">
                 <router-link to="/category" @click="order.filterInput.cat = String(cat.id)"
-                    class="padd min-w-48 max-w-48 h-48 scroll-smooth active:scale-90 hover:scale-95 transition duration-200 text-[28pt] mx-2 bg-(--color-accent) items-center flex justify-center-safe "
+                    class="padd min-w-36 max-w-36 h-36 scroll-smooth active:scale-90 hover:scale-95 transition duration-200 text-[28pt] mx-2 bg-(--color-accent) items-center flex justify-center-safe "
                     v-for="cat in categories" :key="cat.id">
                     <span>{{ cat.name }}</span>
                 </router-link>
             </div>
         </div>
-        <div id="latest-menu" class="grid my-8">
-            <h2>Must Try</h2>
+        <div id="fav-menu" class="grid my-8">
+            <h2>You might like</h2>
             <div class="grid">
-                <router-link  class="card my-4 w-full grid md:flex md:h-48 h-96 rounded " v-for="men in menu" :to="`/menu/${men.id}`">
+                <router-link  class="card my-4 w-full grid md:flex md:h-48 h-96 rounded " v-for="men in preferenceItem" :to="`/menu/${men.id}`">
                     <picture class="md:flex-2  w-auto h-auto overflow-hidden flex ">
                         <img :src="order.baseUrl + '/uploads/' + men.img_link" :alt="men.name"
                         class="w-full md:h-full md:w-auto object-cover">
@@ -44,18 +44,17 @@
                             <h3>{{ men.name }}</h3>
                             <p>{{ men.description }}</p>
                         </div>
-                        <h3 class="text-right ">Rp{{ men.price }}</h3>
+                        <h3 class="text-right ">Rp{{ men.price.toLocaleString() }}</h3>
                     </div>
                 </router-link>
             </div>
-        </div>
-
+        </div> 
     </LayoutCom>
 </template>
 
 <script setup lang="ts">
 import { useOrderStore } from '@/stores/order';
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import LayoutCom from '../LayoutCom.vue';
 import { router } from '@/router';
 interface Category {
@@ -78,9 +77,19 @@ const isLoading = ref(false)
 const menu = ref<Menu[]>([])
 const categories = ref<Category[]>([])
 
-// const byGroup = (tipe: number) => {
-//     return menu.value.filter(m => m.category_id === tipe)
-// }
+const preferenceItem = computed(() =>{
+    const likedItem = computed(()=>order.bookmark)
+    const favoMenu = ref<Menu[]>([])
+    const suggest  = ref<Menu[]>([])
+
+   favoMenu.value = menu.value.filter(item => likedItem.value.includes(item.id))
+   suggest.value = menu.value.filter( item => !likedItem.value.includes(item.id))
+
+   const remain = 4-likedItem.value.length
+   if(likedItem.value.length >= 4) return favoMenu.value
+     else return [...favoMenu.value, ...suggest.value.slice(0,remain)]
+})
+
 
 const fetchProduct = async () => {
     isLoading.value = true
@@ -88,9 +97,8 @@ const fetchProduct = async () => {
     try {
         const res = await fetch(`${order.baseUrl}/api/categories`)
         categories.value = await res.json()
-        const response = await fetch(`${order.baseUrl}/api/menu`)
+        const response = await fetch(`${order.baseUrl}/api/menu/user`)
         menu.value = await response.json()
-
     } catch (err) {
         throw err
     } finally {
